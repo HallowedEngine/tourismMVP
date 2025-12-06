@@ -1,0 +1,20 @@
+{
+  "name": "tourism-mvp",
+  "version": "1.0.0",
+  "description": "Orta segment oteller için RMS/CRM hibrit ürün - MVP",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "npm run dev --workspace=@tourism-mvp/backend",
+    "dev:frontend": "npm run dev --workspace=@tourism-mvp/frontend",
+    "build": "npm run build --workspaces",
+    "db:migrate": "npm run db:migrate --workspace=@tourism-mvp/backend",
+    "db:seed": "npm run db:seed --workspace=@tourism-mvp/backend"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

@@ -1,0 +1,466 @@
+// Prisma schema for Tourism MVP
+// Orta segment oteller için RMS/CRM hibrit ürün
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================
+// HOTEL & ROOM MANAGEMENT
+// ============================================
+
+model Hotel {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  totalRooms  Int      @map("total_rooms")
+
+  // Contact Info
+  email       String?
+  phone       String?
+  address     String?
+  city        String?
+  country     String   @default("TR")
+
+  // Settings
+  currency    String   @default("TRY")
+  timezone    String   @default("Europe/Istanbul")
+
+  // Pricing Settings for RMS-lite
+  minPrice    Float?   @map("min_price")
+  maxPrice    Float?   @map("max_price")
+  pricingMode PricingMode @default(NORMAL) @map("pricing_mode")
+
+  // Direct booking info
+  directBookingUrl    String? @map("direct_booking_url")
+  directBookingPhone  String? @map("direct_booking_phone")
+  directBookingEmail  String? @map("direct_booking_email")
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  roomTypes     RoomType[]
+  reservations  Reservation[]
+  guests        Guest[]
+  dayStats      DayStat[]
+  campaigns     Campaign[]
+  messageLogs   MessageLog[]
+  priceSuggestions PriceSuggestion[]
+  specialDates  SpecialDate[]
+  users         User[]
+
+  @@map("hotels")
+}
+
+enum PricingMode {
+  CONSERVATIVE  // Fiyat korumacı
+  NORMAL        // Normal
+  AGGRESSIVE    // Agresif
+}
+
+model RoomType {
+  id          String   @id @default(cuid())
+  hotelId     String   @map("hotel_id")
+  name        String   // Standard, Deluxe, Suite vs.
+  code        String   // STD, DLX, STE
+  capacity    Int      @default(2)
+  roomCount   Int      @map("room_count")
+  basePrice   Float    @map("base_price")
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  hotel        Hotel @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  reservations Reservation[]
+  priceSuggestions PriceSuggestion[]
+
+  @@unique([hotelId, code])
+  @@map("room_types")
+}
+
+// ============================================
+// GUEST MANAGEMENT
+// ============================================
+
+model Guest {
+  id          String   @id @default(cuid())
+  hotelId     String   @map("hotel_id")
+
+  // Identity
+  firstName   String   @map("first_name")
+  lastName    String   @map("last_name")
+  email       String?
+  phone       String?
+
+  // Tracking
+  firstVisit    DateTime? @map("first_visit")
+  lastVisit     DateTime? @map("last_visit")
+  visitCount    Int       @default(0) @map("visit_count")
+  totalSpent    Float     @default(0) @map("total_spent")
+
+  // Segmentation
+  isOtaGuest        Boolean @default(false) @map("is_ota_guest")
+  convertedToDirect Boolean @default(false) @map("converted_to_direct")
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  hotel        Hotel         @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  reservations Reservation[]
+  messageLogs  MessageLog[]
+
+  @@index([hotelId, email])
+  @@index([hotelId, isOtaGuest])
+  @@map("guests")
+}
+
+// ============================================
+// CHANNELS (Booking, Expedia, Direct, etc.)
+// ============================================
+
+model Channel {
+  id              String   @id @default(cuid())
+  name            String   @unique // Booking.com, Expedia, Direct, Walk-in
+  code            String   @unique // BOOKING, EXPEDIA, DIRECT, WALKIN
+  isOta           Boolean  @default(false) @map("is_ota")
+  commissionRate  Float    @default(0) @map("commission_rate") // 0.15 = %15
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  reservations Reservation[]
+
+  @@map("channels")
+}
+
+// ============================================
+// RESERVATIONS
+// ============================================
+
+model Reservation {
+  id            String   @id @default(cuid())
+  hotelId       String   @map("hotel_id")
+  guestId       String?  @map("guest_id")
+  roomTypeId    String?  @map("room_type_id")
+  channelId     String   @map("channel_id")
+
+  // Booking details
+  confirmationNo  String?  @map("confirmation_no")
+  checkIn         DateTime @map("check_in")
+  checkOut        DateTime @map("check_out")
+  nights          Int
+
+  // Guest info (denormalized for imports)
+  guestName       String?  @map("guest_name")
+  guestEmail      String?  @map("guest_email")
+  guestPhone      String?  @map("guest_phone")
+  adultCount      Int      @default(2) @map("adult_count")
+  childCount      Int      @default(0) @map("child_count")
+
+  // Pricing
+  roomRate        Float    @map("room_rate")      // Gecelik fiyat
+  totalAmount     Float    @map("total_amount")   // Toplam tutar
+  commissionAmount Float   @default(0) @map("commission_amount") // Komisyon tutarı
+  netAmount       Float    @map("net_amount")     // Net tutar (komisyon düşülmüş)
+
+  // Extra revenue
+  extraRevenue    Float    @default(0) @map("extra_revenue") // F&B, Spa vs.
+
+  // Status
+  status          ReservationStatus @default(CONFIRMED)
+
+  // Campaign tracking
+  campaignCode    String?  @map("campaign_code")
+  isDirectConversion Boolean @default(false) @map("is_direct_conversion")
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  hotel     Hotel     @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  guest     Guest?    @relation(fields: [guestId], references: [id])
+  roomType  RoomType? @relation(fields: [roomTypeId], references: [id])
+  channel   Channel   @relation(fields: [channelId], references: [id])
+
+  @@index([hotelId, checkIn])
+  @@index([hotelId, channelId])
+  @@index([campaignCode])
+  @@map("reservations")
+}
+
+enum ReservationStatus {
+  CONFIRMED
+  CHECKED_IN
+  CHECKED_OUT
+  CANCELLED
+  NO_SHOW
+}
+
+// ============================================
+// DAILY STATISTICS
+// ============================================
+
+model DayStat {
+  id          String   @id @default(cuid())
+  hotelId     String   @map("hotel_id")
+  date        DateTime @db.Date
+
+  // Occupancy
+  totalRooms      Int   @map("total_rooms")
+  occupiedRooms   Int   @map("occupied_rooms")
+  availableRooms  Int   @map("available_rooms")
+  outOfOrderRooms Int   @default(0) @map("out_of_order_rooms")
+  occupancyRate   Float @map("occupancy_rate")  // 0-1 arası
+
+  // Revenue metrics
+  roomRevenue     Float @map("room_revenue")
+  extraRevenue    Float @default(0) @map("extra_revenue")
+  totalRevenue    Float @map("total_revenue")
+
+  // Calculated metrics
+  adr             Float // Average Daily Rate
+  revPar          Float @map("rev_par") // Revenue Per Available Room
+
+  // Commission impact
+  totalCommission Float @default(0) @map("total_commission")
+  netRevenue      Float @map("net_revenue")
+
+  // Channel breakdown (JSON for flexibility)
+  channelBreakdown Json? @map("channel_breakdown")
+  // Format: { "BOOKING": { rooms: 5, revenue: 10000 }, "DIRECT": { rooms: 3, revenue: 5000 } }
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  hotel Hotel @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  @@unique([hotelId, date])
+  @@index([hotelId, date])
+  @@map("day_stats")
+}
+
+// ============================================
+// CAMPAIGN & MESSAGING
+// ============================================
+
+model Campaign {
+  id          String   @id @default(cuid())
+  hotelId     String   @map("hotel_id")
+
+  name        String
+  code        String   // Takip kodu: SUMMER2024, DIRECT10
+  type        CampaignType
+
+  // Targeting
+  segmentType SegmentType @map("segment_type")
+
+  // Content
+  subject     String?
+  template    String   @db.Text
+
+  // Discount
+  discountType  DiscountType? @map("discount_type")
+  discountValue Float?        @map("discount_value")
+
+  // Scheduling
+  isActive    Boolean   @default(true) @map("is_active")
+  startDate   DateTime? @map("start_date")
+  endDate     DateTime? @map("end_date")
+
+  // Stats
+  sentCount       Int @default(0) @map("sent_count")
+  openCount       Int @default(0) @map("open_count")
+  conversionCount Int @default(0) @map("conversion_count")
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  hotel       Hotel        @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  messageLogs MessageLog[]
+
+  @@unique([hotelId, code])
+  @@map("campaigns")
+}
+
+enum CampaignType {
+  POST_CHECKOUT   // Çıkıştan sonra
+  PRE_SEASON      // Sezon öncesi
+  SPECIAL_OFFER   // Özel teklif
+  REMINDER        // Hatırlatma
+}
+
+enum SegmentType {
+  ALL_GUESTS
+  OTA_GUESTS_24M        // Son 24 ay OTA misafirleri
+  REPEAT_GUESTS         // Tekrar gelen misafirler
+  HIGH_VALUE_GUESTS     // Yüksek harcama yapan misafirler
+  DIRECT_BOOKERS        // Direkt kanal misafirleri
+}
+
+enum DiscountType {
+  PERCENTAGE    // Yüzde indirim
+  FIXED_AMOUNT  // Sabit tutar
+}
+
+model MessageLog {
+  id          String   @id @default(cuid())
+  hotelId     String   @map("hotel_id")
+  guestId     String   @map("guest_id")
+  campaignId  String?  @map("campaign_id")
+
+  type        MessageType
+  channel     MessageChannel
+
+  subject     String?
+  content     String   @db.Text
+
+  // Status tracking
+  status      MessageStatus @default(PENDING)
+  sentAt      DateTime?     @map("sent_at")
+  openedAt    DateTime?     @map("opened_at")
+  errorMessage String?      @map("error_message")
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  hotel    Hotel     @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  guest    Guest     @relation(fields: [guestId], references: [id])
+  campaign Campaign? @relation(fields: [campaignId], references: [id])
+
+  @@index([hotelId, status])
+  @@index([guestId])
+  @@map("message_logs")
+}
+
+enum MessageType {
+  POST_CHECKOUT
+  CAMPAIGN
+  REMINDER
+}
+
+enum MessageChannel {
+  EMAIL
+  SMS
+  WHATSAPP
+}
+
+enum MessageStatus {
+  PENDING
+  SENT
+  DELIVERED
+  OPENED
+  FAILED
+}
+
+// ============================================
+// PRICE SUGGESTIONS (RMS-lite)
+// ============================================
+
+model PriceSuggestion {
+  id            String   @id @default(cuid())
+  hotelId       String   @map("hotel_id")
+  roomTypeId    String?  @map("room_type_id")
+  date          DateTime @db.Date
+
+  // Current vs Suggested
+  currentPrice    Float @map("current_price")
+  suggestedPrice  Float @map("suggested_price")
+  priceDiff       Float @map("price_diff")
+
+  // Context
+  occupancyRate     Float @map("occupancy_rate")
+  daysUntilDate     Int   @map("days_until_date")
+  pickupRate        Float? @map("pickup_rate") // Geçen haftaya göre pickup hızı
+
+  // Reasoning
+  reason          String   @db.Text
+  ruleApplied     String?  @map("rule_applied")
+
+  // Action
+  status          SuggestionStatus @default(PENDING)
+  acceptedAt      DateTime?        @map("accepted_at")
+  acceptedByUserId String?         @map("accepted_by_user_id")
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  hotel     Hotel     @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+  roomType  RoomType? @relation(fields: [roomTypeId], references: [id])
+
+  @@unique([hotelId, roomTypeId, date])
+  @@index([hotelId, date])
+  @@index([status])
+  @@map("price_suggestions")
+}
+
+enum SuggestionStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+// ============================================
+// SPECIAL DATES
+// ============================================
+
+model SpecialDate {
+  id          String   @id @default(cuid())
+  hotelId     String   @map("hotel_id")
+  date        DateTime @db.Date
+
+  name        String   // "Kurban Bayramı", "Antalya Film Festivali"
+  type        SpecialDateType
+  priceMultiplier Float @default(1.0) @map("price_multiplier") // 1.2 = %20 artış önerisi
+
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  hotel Hotel @relation(fields: [hotelId], references: [id], onDelete: Cascade)
+
+  @@unique([hotelId, date])
+  @@map("special_dates")
+}
+
+enum SpecialDateType {
+  HOLIDAY       // Resmi tatil
+  RELIGIOUS     // Dini bayram
+  EVENT         // Etkinlik (konser, fuar)
+  LOCAL         // Yerel özel gün
+}
+
+// ============================================
+// USER MANAGEMENT
+// ============================================
+
+model User {
+  id          String   @id @default(cuid())
+  hotelId     String?  @map("hotel_id")
+
+  email       String   @unique
+  password    String
+  firstName   String   @map("first_name")
+  lastName    String   @map("last_name")
+
+  role        UserRole @default(HOTEL_USER)
+  isActive    Boolean  @default(true) @map("is_active")
+
+  lastLoginAt DateTime? @map("last_login_at")
+
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  hotel Hotel? @relation(fields: [hotelId], references: [id])
+
+  @@map("users")
+}
+
+enum UserRole {
+  SUPER_ADMIN   // Sistem yöneticisi
+  HOTEL_ADMIN   // Otel sahibi/GM
+  HOTEL_USER    // Otel çalışanı
+}

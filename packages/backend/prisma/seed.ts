@@ -4,9 +4,9 @@ import bcrypt from 'bcryptjs';
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('Seeding database...');
+  console.log('🏨 Veritabanı seed işlemi başlatılıyor...');
 
-  // Create channels
+  // Kanalları oluştur
   const channels = await Promise.all([
     prisma.channel.upsert({
       where: { code: 'BOOKING' },
@@ -15,7 +15,7 @@ async function main() {
         name: 'Booking.com',
         code: 'BOOKING',
         isOta: true,
-        commissionRate: 0.15,
+        commissionRate: 0.15, // %15 komisyon
       },
     }),
     prisma.channel.upsert({
@@ -29,21 +29,41 @@ async function main() {
       },
     }),
     prisma.channel.upsert({
-      where: { code: 'DIRECT' },
+      where: { code: 'TRIVAGO' },
       update: {},
       create: {
-        name: 'Direct',
-        code: 'DIRECT',
+        name: 'Trivago',
+        code: 'TRIVAGO',
+        isOta: true,
+        commissionRate: 0.12,
+      },
+    }),
+    prisma.channel.upsert({
+      where: { code: 'ODAMAX' },
+      update: {},
+      create: {
+        name: 'Odamax',
+        code: 'ODAMAX',
+        isOta: true,
+        commissionRate: 0.12,
+      },
+    }),
+    prisma.channel.upsert({
+      where: { code: 'DIREKT' },
+      update: {},
+      create: {
+        name: 'Direkt Rezervasyon',
+        code: 'DIREKT',
         isOta: false,
         commissionRate: 0,
       },
     }),
     prisma.channel.upsert({
-      where: { code: 'PHONE' },
+      where: { code: 'TELEFON' },
       update: {},
       create: {
-        name: 'Phone',
-        code: 'PHONE',
+        name: 'Telefon',
+        code: 'TELEFON',
         isOta: false,
         commissionRate: 0,
       },
@@ -58,47 +78,65 @@ async function main() {
         commissionRate: 0,
       },
     }),
+    prisma.channel.upsert({
+      where: { code: 'ACENTE' },
+      update: {},
+      create: {
+        name: 'Seyahat Acentesi',
+        code: 'ACENTE',
+        isOta: false,
+        commissionRate: 0.10,
+      },
+    }),
   ]);
 
-  console.log(`Created ${channels.length} channels`);
+  console.log(`✅ ${channels.length} kanal oluşturuldu`);
 
-  // Create demo hotel
+  // Demo otel oluştur - İstanbul Taksim
   const hotel = await prisma.hotel.upsert({
-    where: { slug: 'demo-hotel' },
+    where: { slug: 'grand-taksim-otel' },
     update: {},
     create: {
-      name: 'Demo Hotel',
-      slug: 'demo-hotel',
-      totalRooms: 60,
-      email: 'info@demohotel.com',
-      phone: '+90 212 555 1234',
-      address: 'Taksim Meydanı No:1',
-      city: 'Istanbul',
-      country: 'TR',
+      name: 'Grand Taksim Otel',
+      slug: 'grand-taksim-otel',
+      totalRooms: 75,
+      email: 'info@grandtaksim.com.tr',
+      phone: '+90 212 252 00 00',
+      address: 'Cumhuriyet Caddesi No:45',
+      city: 'İstanbul',
+      district: 'Beyoğlu',
+      country: 'Türkiye',
+      postalCode: '34437',
+      taxOffice: 'Beyoğlu',
+      taxNumber: '1234567890',
       currency: 'TRY',
-      minPrice: 800,
-      maxPrice: 3000,
+      timezone: 'Europe/Istanbul',
+      vatRate: 0.10, // %10 KDV (konaklama)
+      minPrice: 2500,
+      maxPrice: 12000,
       pricingMode: 'NORMAL',
-      directBookingUrl: 'https://demohotel.com/rezervasyon',
-      directBookingPhone: '+90 212 555 1234',
-      directBookingEmail: 'rezervasyon@demohotel.com',
+      directBookingUrl: 'https://grandtaksim.com.tr/rezervasyon',
+      directBookingPhone: '+90 212 252 00 01',
+      directBookingEmail: 'rezervasyon@grandtaksim.com.tr',
+      whatsappNumber: '+90 532 252 00 00',
     },
   });
 
-  console.log(`Created hotel: ${hotel.name}`);
+  console.log(`✅ Otel oluşturuldu: ${hotel.name}`);
 
-  // Create room types
+  // Oda tiplerini oluştur
   const roomTypes = await Promise.all([
     prisma.roomType.upsert({
       where: { hotelId_code: { hotelId: hotel.id, code: 'STD' } },
       update: {},
       create: {
         hotelId: hotel.id,
-        name: 'Standard Oda',
+        name: 'Standart Oda',
         code: 'STD',
         capacity: 2,
-        roomCount: 30,
-        basePrice: 1200,
+        roomCount: 35,
+        basePrice: 3500,
+        description: 'Şehir manzaralı, klimalı, ücretsiz Wi-Fi',
       },
     }),
     prisma.roomType.upsert({
@@ -109,8 +147,9 @@ async function main() {
         name: 'Deluxe Oda',
         code: 'DLX',
         capacity: 2,
-        roomCount: 20,
-        basePrice: 1800,
+        roomCount: 25,
+        basePrice: 5000,
+        description: 'Geniş oda, minibar, çalışma masası, Boğaz manzarası',
       },
     }),
     prisma.roomType.upsert({
@@ -118,98 +157,125 @@ async function main() {
       update: {},
       create: {
         hotelId: hotel.id,
-        name: 'Suite',
+        name: 'Junior Suit',
         code: 'STE',
-        capacity: 4,
+        capacity: 3,
         roomCount: 10,
-        basePrice: 2800,
+        basePrice: 7500,
+        description: 'Oturma alanı, jakuzi, panoramik manzara',
+      },
+    }),
+    prisma.roomType.upsert({
+      where: { hotelId_code: { hotelId: hotel.id, code: 'KRL' } },
+      update: {},
+      create: {
+        hotelId: hotel.id,
+        name: 'Kral Dairesi',
+        code: 'KRL',
+        capacity: 4,
+        roomCount: 5,
+        basePrice: 12000,
+        description: 'Lüks suit, ayrı yatak odası, özel teras, butler hizmeti',
       },
     }),
   ]);
 
-  console.log(`Created ${roomTypes.length} room types`);
+  console.log(`✅ ${roomTypes.length} oda tipi oluşturuldu`);
 
-  // Create demo user
+  // Demo kullanıcı oluştur
   const hashedPassword = await bcrypt.hash('demo123', 12);
   const user = await prisma.user.upsert({
-    where: { email: 'demo@demohotel.com' },
+    where: { email: 'demo@grandtaksim.com.tr' },
     update: {},
     create: {
-      email: 'demo@demohotel.com',
+      email: 'demo@grandtaksim.com.tr',
       password: hashedPassword,
-      firstName: 'Demo',
-      lastName: 'User',
+      firstName: 'Ahmet',
+      lastName: 'Yönetici',
+      phone: '+90 532 123 45 67',
       hotelId: hotel.id,
       role: 'HOTEL_ADMIN',
     },
   });
 
-  console.log(`Created user: ${user.email}`);
+  console.log(`✅ Kullanıcı oluşturuldu: ${user.email}`);
 
-  // Create some demo guests
-  const guestNames = [
-    { firstName: 'Ahmet', lastName: 'Yılmaz', isOta: true },
-    { firstName: 'Mehmet', lastName: 'Kaya', isOta: true },
-    { firstName: 'Ayşe', lastName: 'Demir', isOta: true },
-    { firstName: 'Fatma', lastName: 'Çelik', isOta: false },
-    { firstName: 'Ali', lastName: 'Öztürk', isOta: true },
-    { firstName: 'Zeynep', lastName: 'Arslan', isOta: false },
-    { firstName: 'Mustafa', lastName: 'Şahin', isOta: true },
-    { firstName: 'Elif', lastName: 'Yıldız', isOta: true },
-    { firstName: 'John', lastName: 'Smith', isOta: true },
-    { firstName: 'Maria', lastName: 'Garcia', isOta: true },
+  // Demo misafirler - Türk ve yabancı karışımı
+  const guestData = [
+    { firstName: 'Ahmet', lastName: 'Yılmaz', isOta: true, nationality: 'TR', email: 'ahmet.yilmaz@gmail.com', phone: '+90 532 111 22 33' },
+    { firstName: 'Mehmet', lastName: 'Kaya', isOta: true, nationality: 'TR', email: 'mehmet.kaya@hotmail.com', phone: '+90 533 222 33 44' },
+    { firstName: 'Ayşe', lastName: 'Demir', isOta: true, nationality: 'TR', email: 'ayse.demir@yahoo.com', phone: '+90 534 333 44 55' },
+    { firstName: 'Fatma', lastName: 'Çelik', isOta: false, nationality: 'TR', email: 'fatma.celik@gmail.com', phone: '+90 535 444 55 66' },
+    { firstName: 'Ali', lastName: 'Öztürk', isOta: true, nationality: 'TR', email: 'ali.ozturk@outlook.com', phone: '+90 536 555 66 77' },
+    { firstName: 'Zeynep', lastName: 'Arslan', isOta: false, nationality: 'TR', email: 'zeynep.arslan@gmail.com', phone: '+90 537 666 77 88' },
+    { firstName: 'Mustafa', lastName: 'Şahin', isOta: true, nationality: 'TR', email: 'mustafa.sahin@hotmail.com', phone: '+90 538 777 88 99' },
+    { firstName: 'Elif', lastName: 'Yıldız', isOta: true, nationality: 'TR', email: 'elif.yildiz@gmail.com', phone: '+90 539 888 99 00' },
+    { firstName: 'John', lastName: 'Smith', isOta: true, nationality: 'US', email: 'john.smith@gmail.com', phone: '+1 555 123 4567' },
+    { firstName: 'Maria', lastName: 'Garcia', isOta: true, nationality: 'ES', email: 'maria.garcia@gmail.com', phone: '+34 612 345 678' },
+    { firstName: 'Hans', lastName: 'Mueller', isOta: true, nationality: 'DE', email: 'hans.mueller@web.de', phone: '+49 170 1234567' },
+    { firstName: 'Pierre', lastName: 'Dubois', isOta: true, nationality: 'FR', email: 'pierre.dubois@orange.fr', phone: '+33 6 12 34 56 78' },
+    { firstName: 'Ahmed', lastName: 'Al-Rashid', isOta: true, nationality: 'SA', email: 'ahmed.rashid@gmail.com', phone: '+966 50 123 4567' },
+    { firstName: 'Yuki', lastName: 'Tanaka', isOta: true, nationality: 'JP', email: 'yuki.tanaka@yahoo.co.jp', phone: '+81 90 1234 5678' },
+    { firstName: 'Emre', lastName: 'Karaca', isOta: false, nationality: 'TR', email: 'emre.karaca@gmail.com', phone: '+90 541 111 22 33' },
   ];
 
   const guests = await Promise.all(
-    guestNames.map((g, i) =>
+    guestData.map((g) =>
       prisma.guest.create({
         data: {
           hotelId: hotel.id,
           firstName: g.firstName,
           lastName: g.lastName,
-          email: `${g.firstName.toLowerCase()}.${g.lastName.toLowerCase()}@example.com`,
-          phone: `+90 555 ${String(1000000 + i).slice(-7)}`,
+          email: g.email,
+          phone: g.phone,
+          nationality: g.nationality,
           isOtaGuest: g.isOta,
-          visitCount: Math.floor(Math.random() * 3) + 1,
-          totalSpent: Math.floor(Math.random() * 10000) + 2000,
+          emailConsent: true,
+          visitCount: Math.floor(Math.random() * 4) + 1,
+          totalSpent: Math.floor(Math.random() * 30000) + 5000,
         },
       })
     )
   );
 
-  console.log(`Created ${guests.length} guests`);
+  console.log(`✅ ${guests.length} misafir oluşturuldu`);
 
-  // Create sample reservations for the last 3 months
+  // Rezervasyonları oluştur - son 3 ay + gelecek 2 ay
   const now = new Date();
   const threeMonthsAgo = new Date(now);
   threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
 
   const bookingChannel = channels.find((c) => c.code === 'BOOKING')!;
   const expediaChannel = channels.find((c) => c.code === 'EXPEDIA')!;
-  const directChannel = channels.find((c) => c.code === 'DIRECT')!;
+  const direktChannel = channels.find((c) => c.code === 'DIREKT')!;
+  const telefonChannel = channels.find((c) => c.code === 'TELEFON')!;
 
-  const reservations = [];
+  const reservations: any[] = [];
   const currentDate = new Date(threeMonthsAgo);
 
+  // Geçmiş rezervasyonlar
   while (currentDate <= now) {
-    // Random number of reservations per day (5-15)
-    const numReservations = Math.floor(Math.random() * 11) + 5;
+    const numReservations = Math.floor(Math.random() * 12) + 8; // 8-20 rezervasyon/gün
 
     for (let i = 0; i < numReservations; i++) {
       const guest = guests[Math.floor(Math.random() * guests.length)];
       const roomType = roomTypes[Math.floor(Math.random() * roomTypes.length)];
 
-      // Channel distribution: 60% Booking, 20% Expedia, 20% Direct
+      // Kanal dağılımı: %50 Booking, %20 Expedia, %20 Direkt, %10 Telefon
       const rand = Math.random();
-      const channel = rand < 0.6 ? bookingChannel : rand < 0.8 ? expediaChannel : directChannel;
+      const channel = rand < 0.5 ? bookingChannel
+        : rand < 0.7 ? expediaChannel
+        : rand < 0.9 ? direktChannel
+        : telefonChannel;
 
       const nights = Math.floor(Math.random() * 4) + 1;
       const checkIn = new Date(currentDate);
       const checkOut = new Date(checkIn);
       checkOut.setDate(checkOut.getDate() + nights);
 
-      const roomRate = roomType.basePrice * (0.9 + Math.random() * 0.2); // ±10% variation
+      const roomRate = roomType.basePrice * (0.85 + Math.random() * 0.3); // ±15% varyasyon
       const totalAmount = roomRate * nights;
+      const vatAmount = totalAmount * 0.10; // %10 KDV
       const commissionAmount = channel.isOta ? totalAmount * channel.commissionRate : 0;
       const netAmount = totalAmount - commissionAmount;
 
@@ -224,42 +290,50 @@ async function main() {
         guestName: `${guest.firstName} ${guest.lastName}`,
         guestEmail: guest.email,
         guestPhone: guest.phone,
-        adultCount: 2,
-        childCount: 0,
-        roomRate,
-        totalAmount,
-        commissionAmount,
-        netAmount,
-        status: 'CHECKED_OUT',
+        adultCount: Math.floor(Math.random() * 2) + 1,
+        childCount: Math.random() > 0.7 ? 1 : 0,
+        roomRate: Math.round(roomRate),
+        totalAmount: Math.round(totalAmount),
+        vatAmount: Math.round(vatAmount),
+        commissionAmount: Math.round(commissionAmount),
+        netAmount: Math.round(netAmount),
+        status: 'CHECKED_OUT' as const,
+        paymentStatus: 'PAID' as const,
       });
     }
 
     currentDate.setDate(currentDate.getDate() + 1);
   }
 
-  // Also add future reservations
+  // Gelecek rezervasyonlar
   const futureDate = new Date(now);
   for (let d = 0; d < 60; d++) {
     futureDate.setDate(futureDate.getDate() + 1);
 
-    // Varying occupancy for future dates
-    const baseOccupancy = 0.4 + Math.random() * 0.4; // 40-80%
-    const numReservations = Math.floor(hotel.totalRooms * baseOccupancy);
+    // Değişen doluluk oranı (hafta sonları daha yoğun)
+    const dayOfWeek = futureDate.getDay();
+    const isWeekend = dayOfWeek === 0 || dayOfWeek === 5 || dayOfWeek === 6;
+    const baseOccupancy = isWeekend ? 0.6 + Math.random() * 0.3 : 0.4 + Math.random() * 0.35;
+    const numReservations = Math.floor(hotel.totalRooms * baseOccupancy * 0.15);
 
-    for (let i = 0; i < Math.min(numReservations, 10); i++) {
+    for (let i = 0; i < numReservations; i++) {
       const guest = guests[Math.floor(Math.random() * guests.length)];
       const roomType = roomTypes[Math.floor(Math.random() * roomTypes.length)];
 
       const rand = Math.random();
-      const channel = rand < 0.6 ? bookingChannel : rand < 0.8 ? expediaChannel : directChannel;
+      const channel = rand < 0.5 ? bookingChannel
+        : rand < 0.7 ? expediaChannel
+        : rand < 0.9 ? direktChannel
+        : telefonChannel;
 
       const nights = Math.floor(Math.random() * 4) + 1;
       const checkIn = new Date(futureDate);
       const checkOut = new Date(checkIn);
       checkOut.setDate(checkOut.getDate() + nights);
 
-      const roomRate = roomType.basePrice * (0.9 + Math.random() * 0.2);
+      const roomRate = roomType.basePrice * (0.9 + Math.random() * 0.25);
       const totalAmount = roomRate * nights;
+      const vatAmount = totalAmount * 0.10;
       const commissionAmount = channel.isOta ? totalAmount * channel.commissionRate : 0;
       const netAmount = totalAmount - commissionAmount;
 
@@ -274,30 +348,48 @@ async function main() {
         guestName: `${guest.firstName} ${guest.lastName}`,
         guestEmail: guest.email,
         guestPhone: guest.phone,
-        adultCount: 2,
-        childCount: 0,
-        roomRate,
-        totalAmount,
-        commissionAmount,
-        netAmount,
-        status: 'CONFIRMED',
+        adultCount: Math.floor(Math.random() * 2) + 1,
+        childCount: Math.random() > 0.7 ? 1 : 0,
+        roomRate: Math.round(roomRate),
+        totalAmount: Math.round(totalAmount),
+        vatAmount: Math.round(vatAmount),
+        commissionAmount: Math.round(commissionAmount),
+        netAmount: Math.round(netAmount),
+        status: 'CONFIRMED' as const,
+        paymentStatus: 'PENDING' as const,
       });
     }
   }
 
-  // Batch insert reservations
-  await prisma.reservation.createMany({
-    data: reservations,
-  });
+  await prisma.reservation.createMany({ data: reservations });
+  console.log(`✅ ${reservations.length} rezervasyon oluşturuldu`);
 
-  console.log(`Created ${reservations.length} reservations`);
-
-  // Create some special dates
+  // Türkiye'ye özgü özel günler (2024-2025)
   const specialDates = [
-    { date: new Date('2024-12-31'), name: 'Yılbaşı', type: 'HOLIDAY', multiplier: 1.5 },
+    // 2024
+    { date: new Date('2024-12-31'), name: 'Yılbaşı Gecesi', type: 'HOLIDAY', multiplier: 1.8 },
+    // 2025
     { date: new Date('2025-01-01'), name: 'Yılbaşı', type: 'HOLIDAY', multiplier: 1.5 },
-    { date: new Date('2025-04-23'), name: '23 Nisan', type: 'HOLIDAY', multiplier: 1.2 },
-    { date: new Date('2025-05-19'), name: '19 Mayıs', type: 'HOLIDAY', multiplier: 1.2 },
+    { date: new Date('2025-03-29'), name: 'Ramazan Bayramı 1. Gün', type: 'RELIGIOUS', multiplier: 1.6 },
+    { date: new Date('2025-03-30'), name: 'Ramazan Bayramı 2. Gün', type: 'RELIGIOUS', multiplier: 1.5 },
+    { date: new Date('2025-03-31'), name: 'Ramazan Bayramı 3. Gün', type: 'RELIGIOUS', multiplier: 1.4 },
+    { date: new Date('2025-04-23'), name: '23 Nisan Ulusal Egemenlik ve Çocuk Bayramı', type: 'HOLIDAY', multiplier: 1.3 },
+    { date: new Date('2025-05-01'), name: 'Emek ve Dayanışma Günü', type: 'HOLIDAY', multiplier: 1.2 },
+    { date: new Date('2025-05-19'), name: '19 Mayıs Atatürk\'ü Anma, Gençlik ve Spor Bayramı', type: 'HOLIDAY', multiplier: 1.3 },
+    { date: new Date('2025-06-05'), name: 'Kurban Bayramı 1. Gün', type: 'RELIGIOUS', multiplier: 1.7 },
+    { date: new Date('2025-06-06'), name: 'Kurban Bayramı 2. Gün', type: 'RELIGIOUS', multiplier: 1.6 },
+    { date: new Date('2025-06-07'), name: 'Kurban Bayramı 3. Gün', type: 'RELIGIOUS', multiplier: 1.5 },
+    { date: new Date('2025-06-08'), name: 'Kurban Bayramı 4. Gün', type: 'RELIGIOUS', multiplier: 1.4 },
+    { date: new Date('2025-07-15'), name: '15 Temmuz Demokrasi ve Milli Birlik Günü', type: 'HOLIDAY', multiplier: 1.1 },
+    { date: new Date('2025-08-30'), name: '30 Ağustos Zafer Bayramı', type: 'HOLIDAY', multiplier: 1.3 },
+    { date: new Date('2025-10-29'), name: '29 Ekim Cumhuriyet Bayramı', type: 'HOLIDAY', multiplier: 1.4 },
+    // Yarıyıl tatili
+    { date: new Date('2025-01-24'), name: 'Yarıyıl Tatili Başlangıcı', type: 'SCHOOL_BREAK', multiplier: 1.25 },
+    { date: new Date('2025-01-25'), name: 'Yarıyıl Tatili', type: 'SCHOOL_BREAK', multiplier: 1.3 },
+    { date: new Date('2025-01-26'), name: 'Yarıyıl Tatili', type: 'SCHOOL_BREAK', multiplier: 1.3 },
+    // Formula 1 İstanbul (varsayımsal)
+    { date: new Date('2025-09-13'), name: 'Formula 1 İstanbul GP', type: 'EVENT', multiplier: 2.0 },
+    { date: new Date('2025-09-14'), name: 'Formula 1 İstanbul GP', type: 'EVENT', multiplier: 2.0 },
   ];
 
   for (const sd of specialDates) {
@@ -314,52 +406,84 @@ async function main() {
     });
   }
 
-  console.log(`Created ${specialDates.length} special dates`);
+  console.log(`✅ ${specialDates.length} özel tarih oluşturuldu`);
 
-  // Create sample campaigns
+  // Kampanyalar
   const campaigns = [
     {
       name: 'Çıkış Sonrası Teşekkür',
-      code: 'CHECKOUT24',
+      code: 'TESEKKUR24',
       type: 'POST_CHECKOUT',
       segmentType: 'OTA_GUESTS_24M',
-      subject: 'Konaklamanız için teşekkür ederiz',
-      template: `Merhaba {{GUEST_NAME}},
+      subject: 'Konaklamanız için teşekkür ederiz - Özel İndirim',
+      template: `Sayın {{GUEST_NAME}},
 
 {{HOTEL_NAME}}'deki konaklamanız için teşekkür ederiz.
 
-Bir sonraki gelişinizde doğrudan otelimiz üzerinden rezervasyon yaparsanız, {{DISCOUNT_RATE}} daha avantajlı fiyat ve daha esnek iptal hakkı sunuyoruz.
+Bir sonraki ziyaretinizde doğrudan bizimle rezervasyon yaparsanız:
+✓ {{DISCOUNT_RATE}} indirim
+✓ Esnek iptal koşulları
+✓ Erken check-in / geç check-out imkanı
+✓ Hoş geldiniz ikramı
 
-Rezervasyon için:
-{{DIRECT_CHANNEL_INFO}}
+📞 Rezervasyon: {{DIRECT_CHANNEL_INFO}}
+🎫 Kampanya Kodu: {{CAMPAIGN_CODE}}
 
-Kampanya kodunuz: {{CAMPAIGN_CODE}}
-
-Sizi tekrar ağırlamaktan mutluluk duyarız.
+Sizi tekrar ağırlamak için sabırsızlanıyoruz.
 
 Saygılarımızla,
-{{HOTEL_NAME}}`,
-      discountType: 'PERCENTAGE',
-      discountValue: 10,
-    },
-    {
-      name: 'Yaz Sezonu Kampanyası',
-      code: 'SUMMER2024',
-      type: 'PRE_SEASON',
-      segmentType: 'OTA_GUESTS_24M',
-      subject: 'Yaz sezonu için özel fırsat!',
-      template: `Merhaba {{GUEST_NAME}},
-
-Bu yaz {{HOTEL_NAME}}'e özel fiyatlarla dönün!
-
-Direkt kanaldan rezervasyon yaparak {{DISCOUNT_RATE}} indirim kazanın.
-
-Kampanya kodu: {{CAMPAIGN_CODE}}
-Rezervasyon: {{DIRECT_CHANNEL_INFO}}
-
-Sizi bekliyoruz!`,
+{{HOTEL_NAME}} Ailesi`,
       discountType: 'PERCENTAGE',
       discountValue: 15,
+    },
+    {
+      name: 'Yaz Sezonu Erken Rezervasyon',
+      code: 'YAZ2025',
+      type: 'PRE_SEASON',
+      segmentType: 'OTA_GUESTS_24M',
+      subject: '🌞 Yaz 2025 için Erken Rezervasyon Fırsatı!',
+      template: `Merhaba {{GUEST_NAME}},
+
+Bu yaz {{HOTEL_NAME}}'de unutulmaz bir tatil sizi bekliyor!
+
+Direkt rezervasyonunuza özel:
+🎁 {{DISCOUNT_RATE}} indirim
+🏊 Havuz ve spa ücretsiz kullanım
+🍳 Kahvaltı dahil
+
+📅 Geçerlilik: 1 Haziran - 31 Ağustos 2025
+📞 Rezervasyon: {{DIRECT_CHANNEL_INFO}}
+🎫 Kod: {{CAMPAIGN_CODE}}
+
+Bu fırsatı kaçırmayın!
+
+{{HOTEL_NAME}}`,
+      discountType: 'PERCENTAGE',
+      discountValue: 20,
+    },
+    {
+      name: 'Bayram Özel Teklifi',
+      code: 'BAYRAM25',
+      type: 'SPECIAL_OFFER',
+      segmentType: 'REPEAT_GUESTS',
+      subject: '🌙 Bayramda Özel Fiyatlarla Buluşalım',
+      template: `Değerli Misafirimiz {{GUEST_NAME}},
+
+Bayram tatilini {{HOTEL_NAME}}'de geçirmeye ne dersiniz?
+
+Sadık misafirlerimize özel:
+✨ {{DISCOUNT_RATE}} indirim
+✨ Çocuklara özel aktiviteler
+✨ Bayram kahvaltısı ikramı
+
+📞 Hemen Rezervasyon: {{DIRECT_CHANNEL_INFO}}
+🎫 İndirim Kodu: {{CAMPAIGN_CODE}}
+
+Bayramınızı kutlar, sağlıklı günler dileriz.
+
+{{HOTEL_NAME}}`,
+      discountType: 'FIXED_AMOUNT',
+      discountValue: 500,
     },
   ];
 
@@ -369,18 +493,24 @@ Sizi bekliyoruz!`,
       update: {},
       create: {
         hotelId: hotel.id,
-        ...c,
+        name: c.name,
+        code: c.code,
+        type: c.type as any,
+        segmentType: c.segmentType as any,
+        subject: c.subject,
+        template: c.template,
+        discountType: c.discountType as any,
+        discountValue: c.discountValue,
         isActive: true,
-      } as any,
+      },
     });
   }
 
-  console.log(`Created ${campaigns.length} campaigns`);
+  console.log(`✅ ${campaigns.length} kampanya oluşturuldu`);
 
-  // Calculate day stats
-  console.log('Calculating day stats...');
+  // Günlük istatistikleri hesapla
+  console.log('📊 Günlük istatistikler hesaplanıyor...');
 
-  // Group reservations by date
   const dayStatsMap = new Map<string, {
     occupiedRooms: number;
     roomRevenue: number;
@@ -412,8 +542,11 @@ Sizi bekliyoruz!`,
       stats.roomRevenue += dailyRate;
       stats.totalCommission += dailyCommission;
 
-      const channelCode = res.channelId === bookingChannel.id ? 'BOOKING'
-        : res.channelId === expediaChannel.id ? 'EXPEDIA' : 'DIRECT';
+      // Kanal kodunu bul
+      let channelCode = 'DIREKT';
+      if (res.channelId === bookingChannel.id) channelCode = 'BOOKING';
+      else if (res.channelId === expediaChannel.id) channelCode = 'EXPEDIA';
+      else if (res.channelId === telefonChannel.id) channelCode = 'TELEFON';
 
       if (!stats.channelBreakdown[channelCode]) {
         stats.channelBreakdown[channelCode] = { rooms: 0, revenue: 0, commission: 0 };
@@ -426,7 +559,6 @@ Sizi bekliyoruz!`,
     }
   }
 
-  // Create day stats
   const dayStatsData = Array.from(dayStatsMap.entries()).map(([dateStr, stats]) => {
     const availableRooms = Math.max(0, hotel.totalRooms - stats.occupiedRooms);
     const occupancyRate = hotel.totalRooms > 0 ? stats.occupiedRooms / hotel.totalRooms : 0;
@@ -438,16 +570,16 @@ Sizi bekliyoruz!`,
       hotelId: hotel.id,
       date: new Date(dateStr),
       totalRooms: hotel.totalRooms,
-      occupiedRooms: stats.occupiedRooms,
-      availableRooms,
-      occupancyRate,
-      roomRevenue: stats.roomRevenue,
+      occupiedRooms: Math.min(stats.occupiedRooms, hotel.totalRooms),
+      availableRooms: Math.max(availableRooms, 0),
+      occupancyRate: Math.min(occupancyRate, 1),
+      roomRevenue: Math.round(stats.roomRevenue),
       extraRevenue: 0,
-      totalRevenue: stats.roomRevenue,
-      adr,
-      revPar,
-      totalCommission: stats.totalCommission,
-      netRevenue,
+      totalRevenue: Math.round(stats.roomRevenue),
+      adr: Math.round(adr),
+      revPar: Math.round(revPar),
+      totalCommission: Math.round(stats.totalCommission),
+      netRevenue: Math.round(netRevenue),
       channelBreakdown: stats.channelBreakdown,
     };
   });
@@ -457,17 +589,19 @@ Sizi bekliyoruz!`,
     skipDuplicates: true,
   });
 
-  console.log(`Created ${dayStatsData.length} day stats`);
+  console.log(`✅ ${dayStatsData.length} günlük istatistik oluşturuldu`);
 
-  console.log('Seed completed successfully!');
-  console.log('\nDemo Login:');
-  console.log('Email: demo@demohotel.com');
-  console.log('Password: demo123');
+  console.log('\n🎉 Seed işlemi başarıyla tamamlandı!\n');
+  console.log('═══════════════════════════════════════════');
+  console.log('  Demo Giriş Bilgileri:');
+  console.log('  📧 E-posta: demo@grandtaksim.com.tr');
+  console.log('  🔑 Şifre:   demo123');
+  console.log('═══════════════════════════════════════════\n');
 }
 
 main()
   .catch((e) => {
-    console.error(e);
+    console.error('❌ Seed hatası:', e);
     process.exit(1);
   })
   .finally(async () => {

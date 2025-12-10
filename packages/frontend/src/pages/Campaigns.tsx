@@ -23,6 +23,8 @@ const campaignTypes: Record<string, string> = {
   PRE_SEASON: 'Sezon Öncesi',
   SPECIAL_OFFER: 'Özel Teklif',
   REMINDER: 'Hatırlatma',
+  BIRTHDAY: 'Doğum Günü',
+  LOYALTY: 'Sadakat Programı',
 }
 
 const segmentTypes: Record<string, string> = {
@@ -31,6 +33,8 @@ const segmentTypes: Record<string, string> = {
   REPEAT_GUESTS: 'Tekrar Gelenler',
   HIGH_VALUE_GUESTS: 'Yüksek Değerli',
   DIRECT_BOOKERS: 'Direkt Rezervasyon',
+  TURKISH_GUESTS: 'Türk Misafirler',
+  FOREIGN_GUESTS: 'Yabancı Misafirler',
 }
 
 export default function Campaigns() {

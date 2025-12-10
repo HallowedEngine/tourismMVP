@@ -92,7 +92,7 @@ export default function Login() {
           <div className="mt-6 p-4 bg-gray-50 rounded-lg">
             <p className="text-xs text-gray-500 font-medium mb-2">Demo Giriş Bilgileri:</p>
             <p className="text-sm text-gray-700">
-              E-posta: <code className="bg-gray-200 px-1 rounded">demo@demohotel.com</code>
+              E-posta: <code className="bg-gray-200 px-1 rounded">demo@grandtaksim.com.tr</code>
             </p>
             <p className="text-sm text-gray-700">
               Şifre: <code className="bg-gray-200 px-1 rounded">demo123</code>

@@ -1,4 +1,5 @@
 // Common types used across the frontend
+// Türkiye pazarı için özelleştirilmiş tipler
 
 export interface User {
   id: string
@@ -15,14 +16,23 @@ export interface Hotel {
   totalRooms: number
   email?: string
   phone?: string
+  whatsappNumber?: string
   address?: string
+  district?: string
   city?: string
+  postalCode?: string
   country: string
   currency: string
   timezone: string
+  // Türkiye vergi bilgileri
+  taxOffice?: string
+  taxNumber?: string
+  vatRate: number // KDV oranı (konaklama için %10)
+  // Fiyatlandırma
   minPrice?: number
   maxPrice?: number
   pricingMode: 'CONSERVATIVE' | 'NORMAL' | 'AGGRESSIVE'
+  // Direkt rezervasyon kanalları
   directBookingUrl?: string
   directBookingPhone?: string
   directBookingEmail?: string
@@ -45,6 +55,15 @@ export interface Guest {
   lastName: string
   email?: string
   phone?: string
+  // Türkiye için kimlik bilgileri
+  tcKimlikNo?: string
+  nationality?: string
+  passportNo?: string
+  // KVKK uyumlu izinler
+  emailConsent: boolean
+  smsConsent: boolean
+  whatsappConsent: boolean
+  // Ziyaret bilgileri
   firstVisit?: string
   lastVisit?: string
   visitCount: number
@@ -78,10 +97,15 @@ export interface Reservation {
   childCount: number
   roomRate: number
   totalAmount: number
+  vatAmount: number // KDV tutarı
   commissionAmount: number
   netAmount: number
   extraRevenue: number
   status: 'CONFIRMED' | 'CHECKED_IN' | 'CHECKED_OUT' | 'CANCELLED' | 'NO_SHOW'
+  paymentStatus: 'PENDING' | 'PARTIAL' | 'PAID' | 'REFUNDED'
+  paymentMethod?: 'CASH' | 'CREDIT_CARD' | 'BANK_TRANSFER' | 'OTA_COLLECT'
+  notes?: string
+  specialRequests?: string
   campaignCode?: string
   isDirectConversion: boolean
   channel?: Channel
@@ -113,8 +137,8 @@ export interface Campaign {
   hotelId: string
   name: string
   code: string
-  type: 'POST_CHECKOUT' | 'PRE_SEASON' | 'SPECIAL_OFFER' | 'REMINDER'
-  segmentType: 'ALL_GUESTS' | 'OTA_GUESTS_24M' | 'REPEAT_GUESTS' | 'HIGH_VALUE_GUESTS' | 'DIRECT_BOOKERS'
+  type: 'POST_CHECKOUT' | 'PRE_SEASON' | 'SPECIAL_OFFER' | 'REMINDER' | 'BIRTHDAY' | 'LOYALTY'
+  segmentType: 'ALL_GUESTS' | 'OTA_GUESTS_24M' | 'REPEAT_GUESTS' | 'HIGH_VALUE_GUESTS' | 'DIRECT_BOOKERS' | 'TURKISH_GUESTS' | 'FOREIGN_GUESTS'
   subject?: string
   template: string
   discountType?: 'PERCENTAGE' | 'FIXED_AMOUNT'
@@ -149,7 +173,7 @@ export interface SpecialDate {
   hotelId: string
   date: string
   name: string
-  type: 'HOLIDAY' | 'RELIGIOUS' | 'EVENT' | 'LOCAL'
+  type: 'HOLIDAY' | 'RELIGIOUS' | 'EVENT' | 'LOCAL' | 'SCHOOL_BREAK'
   priceMultiplier: number
 }
 

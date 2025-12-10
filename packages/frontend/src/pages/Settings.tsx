@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { hotelApi } from '../services/api'
-import { Save, Hotel, Sliders, Link, AlertCircle } from 'lucide-react'
+import { Save, Hotel, Sliders, Link, AlertCircle, Building2, FileText } from 'lucide-react'
 
 interface HotelSettings {
   id: string
@@ -8,11 +8,20 @@ interface HotelSettings {
   totalRooms: number
   email: string
   phone: string
+  whatsappNumber: string
   address: string
+  district: string
   city: string
+  postalCode: string
+  // Türkiye vergi bilgileri
+  taxOffice: string
+  taxNumber: string
+  vatRate: number
+  // Fiyatlandırma
   minPrice: number
   maxPrice: number
   pricingMode: 'CONSERVATIVE' | 'NORMAL' | 'AGGRESSIVE'
+  // Direkt rezervasyon
   directBookingUrl: string
   directBookingPhone: string
   directBookingEmail: string
@@ -155,15 +164,27 @@ export default function Settings() {
               value={settings.phone || ''}
               onChange={(e) => setSettings({ ...settings, phone: e.target.value })}
               className="input"
+              placeholder="+90 212 555 1234"
             />
           </div>
-          <div className="md:col-span-2">
-            <label className="label">Adres</label>
+          <div>
+            <label className="label">WhatsApp Numarası</label>
+            <input
+              type="tel"
+              value={settings.whatsappNumber || ''}
+              onChange={(e) => setSettings({ ...settings, whatsappNumber: e.target.value })}
+              className="input"
+              placeholder="+90 532 555 1234"
+            />
+          </div>
+          <div>
+            <label className="label">İlçe</label>
             <input
               type="text"
-              value={settings.address || ''}
-              onChange={(e) => setSettings({ ...settings, address: e.target.value })}
+              value={settings.district || ''}
+              onChange={(e) => setSettings({ ...settings, district: e.target.value })}
               className="input"
+              placeholder="Beyoğlu"
             />
           </div>
           <div>
@@ -173,8 +194,85 @@ export default function Settings() {
               value={settings.city || ''}
               onChange={(e) => setSettings({ ...settings, city: e.target.value })}
               className="input"
+              placeholder="İstanbul"
             />
           </div>
+          <div>
+            <label className="label">Posta Kodu</label>
+            <input
+              type="text"
+              value={settings.postalCode || ''}
+              onChange={(e) => setSettings({ ...settings, postalCode: e.target.value })}
+              className="input"
+              placeholder="34430"
+            />
+          </div>
+          <div className="md:col-span-2">
+            <label className="label">Adres</label>
+            <input
+              type="text"
+              value={settings.address || ''}
+              onChange={(e) => setSettings({ ...settings, address: e.target.value })}
+              className="input"
+              placeholder="Örnek Mah. Otel Cad. No: 123"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Tax Information - Turkey Specific */}
+      <div className="card p-6">
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center">
+            <FileText className="w-5 h-5 text-purple-600" />
+          </div>
+          <div>
+            <h2 className="font-semibold text-gray-900">Vergi Bilgileri</h2>
+            <p className="text-sm text-gray-500">Türkiye vergi mevzuatı için gerekli bilgiler</p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div>
+            <label className="label">Vergi Dairesi</label>
+            <input
+              type="text"
+              value={settings.taxOffice || ''}
+              onChange={(e) => setSettings({ ...settings, taxOffice: e.target.value })}
+              className="input"
+              placeholder="Beyoğlu VD"
+            />
+          </div>
+          <div>
+            <label className="label">Vergi Numarası</label>
+            <input
+              type="text"
+              value={settings.taxNumber || ''}
+              onChange={(e) => setSettings({ ...settings, taxNumber: e.target.value })}
+              className="input"
+              placeholder="1234567890"
+            />
+          </div>
+          <div>
+            <label className="label">KDV Oranı (%)</label>
+            <input
+              type="number"
+              step="0.01"
+              value={(settings.vatRate || 0.10) * 100}
+              onChange={(e) =>
+                setSettings({ ...settings, vatRate: Number(e.target.value) / 100 })
+              }
+              className="input"
+              placeholder="10"
+            />
+          </div>
+        </div>
+
+        <div className="mt-4 p-4 bg-purple-50 rounded-lg">
+          <p className="text-sm text-purple-700">
+            <strong>Not:</strong> Konaklama hizmetleri için KDV oranı %10'dur.
+            Bu bilgiler e-fatura ve KDV beyannamesi için kullanılır.
+          </p>
         </div>
       </div>
 
@@ -310,6 +408,25 @@ export default function Settings() {
             Misafirlerin sizinle doğrudan iletişime geçebilmesi için güncel tutun.
           </p>
         </div>
+      </div>
+
+      {/* KVKK Notice */}
+      <div className="card p-6 bg-gray-50">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="w-10 h-10 bg-gray-200 rounded-lg flex items-center justify-center">
+            <Building2 className="w-5 h-5 text-gray-600" />
+          </div>
+          <div>
+            <h2 className="font-semibold text-gray-900">KVKK Uyumluluğu</h2>
+            <p className="text-sm text-gray-500">Kişisel verilerin korunması hakkında bilgi</p>
+          </div>
+        </div>
+        <p className="text-sm text-gray-600">
+          Bu sistem, 6698 sayılı Kişisel Verilerin Korunması Kanunu (KVKK) kapsamında
+          misafir verilerini işlemektedir. Kampanya gönderimleri için misafirlerden
+          açık rıza alınması gerekmektedir. E-posta, SMS ve WhatsApp izinleri
+          misafir kayıtlarında ayrı ayrı saklanmaktadır.
+        </p>
       </div>
     </div>
   )

@@ -1,12 +1,13 @@
 // Prisma Schema - Otel Gelir Yönetimi MVP
 // Türkiye Standartlarına Uygun
+// SQLite Veritabanı
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
@@ -41,7 +42,7 @@ model Hotel {
   // Fiyatlandırma Ayarları (RMS-lite)
   minPrice    Float?   @map("min_price") // Minimum fiyat (TL)
   maxPrice    Float?   @map("max_price") // Maksimum fiyat (TL)
-  pricingMode PricingMode @default(NORMAL) @map("pricing_mode")
+  pricingMode String   @default("NORMAL") @map("pricing_mode") // CONSERVATIVE, NORMAL, AGGRESSIVE
 
   // Direkt Rezervasyon Kanalları
   directBookingUrl    String? @map("direct_booking_url")
@@ -64,12 +65,6 @@ model Hotel {
   users            User[]
 
   @@map("hotels")
-}
-
-enum PricingMode {
-  CONSERVATIVE  // Korumacı - düşük risk
-  NORMAL        // Dengeli
-  AGGRESSIVE    // Agresif - yüksek getiri odaklı
 }
 
 model RoomType {
@@ -198,11 +193,11 @@ model Reservation {
   extraRevenue    Float    @default(0) @map("extra_revenue") // F&B, Spa vb.
 
   // Durum
-  status          ReservationStatus @default(CONFIRMED)
+  status          String   @default("CONFIRMED") // CONFIRMED, CHECKED_IN, CHECKED_OUT, CANCELLED, NO_SHOW
 
   // Ödeme
-  paymentStatus   PaymentStatus @default(PENDING) @map("payment_status")
-  paymentMethod   String?       @map("payment_method") // Kredi Kartı, Nakit, Havale
+  paymentStatus   String   @default("PENDING") @map("payment_status") // PENDING, PARTIAL, PAID, REFUNDED
+  paymentMethod   String?  @map("payment_method") // Kredi Kartı, Nakit, Havale
 
   // Kampanya Takibi
   campaignCode    String?  @map("campaign_code")
@@ -226,21 +221,6 @@ model Reservation {
   @@map("reservations")
 }
 
-enum ReservationStatus {
-  CONFIRMED    // Onaylandı
-  CHECKED_IN   // Giriş yapıldı
-  CHECKED_OUT  // Çıkış yapıldı
-  CANCELLED    // İptal edildi
-  NO_SHOW      // Gelmedi
-}
-
-enum PaymentStatus {
-  PENDING      // Bekliyor
-  PARTIAL      // Kısmi ödeme
-  PAID         // Ödendi
-  REFUNDED     // İade edildi
-}
-
 // ============================================
 // GÜNLÜK İSTATİSTİKLER
 // ============================================
@@ -248,7 +228,7 @@ enum PaymentStatus {
 model DayStat {
   id          String   @id @default(cuid())
   hotelId     String   @map("hotel_id")
-  date        DateTime @db.Date
+  date        DateTime
 
   // Doluluk
   totalRooms      Int   @map("total_rooms")      // Toplam oda
@@ -270,8 +250,8 @@ model DayStat {
   totalCommission Float @default(0) @map("total_commission") // Toplam komisyon
   netRevenue      Float @map("net_revenue") // Net gelir
 
-  // Kanal Bazlı Dağılım (JSON)
-  channelBreakdown Json? @map("channel_breakdown")
+  // Kanal Bazlı Dağılım (JSON string olarak saklanır)
+  channelBreakdown String? @map("channel_breakdown")
 
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
@@ -293,18 +273,18 @@ model Campaign {
 
   name        String   // Kampanya adı
   code        String   // Takip kodu: YAZ2024, DIREKT10
-  type        CampaignType
+  type        String   // POST_CHECKOUT, PRE_SEASON, SPECIAL_OFFER, REMINDER, BIRTHDAY, LOYALTY
 
   // Hedefleme
-  segmentType SegmentType @map("segment_type")
+  segmentType String   @map("segment_type") // ALL_GUESTS, OTA_GUESTS_24M, REPEAT_GUESTS, HIGH_VALUE_GUESTS, DIRECT_BOOKERS, TURKISH_GUESTS, FOREIGN_GUESTS
 
   // İçerik
   subject     String?  // E-posta konusu
-  template    String   @db.Text // Mesaj şablonu
+  template    String   // Mesaj şablonu
 
   // İndirim
-  discountType  DiscountType? @map("discount_type")
-  discountValue Float?        @map("discount_value")
+  discountType  String? @map("discount_type") // PERCENTAGE, FIXED_AMOUNT
+  discountValue Float?  @map("discount_value")
 
   // Zamanlama
   isActive    Boolean   @default(true) @map("is_active")
@@ -326,44 +306,20 @@ model Campaign {
   @@map("campaigns")
 }
 
-enum CampaignType {
-  POST_CHECKOUT   // Çıkış sonrası
-  PRE_SEASON      // Sezon öncesi
-  SPECIAL_OFFER   // Özel teklif
-  REMINDER        // Hatırlatma
-  BIRTHDAY        // Doğum günü
-  LOYALTY         // Sadakat programı
-}
-
-enum SegmentType {
-  ALL_GUESTS        // Tüm misafirler
-  OTA_GUESTS_24M    // Son 24 ay OTA misafirleri
-  REPEAT_GUESTS     // Tekrar gelen misafirler
-  HIGH_VALUE_GUESTS // Yüksek değerli misafirler
-  DIRECT_BOOKERS    // Direkt rezervasyon yapanlar
-  TURKISH_GUESTS    // Türk misafirler
-  FOREIGN_GUESTS    // Yabancı misafirler
-}
-
-enum DiscountType {
-  PERCENTAGE    // Yüzde indirim
-  FIXED_AMOUNT  // Sabit tutar (TL)
-}
-
 model MessageLog {
   id          String   @id @default(cuid())
   hotelId     String   @map("hotel_id")
   guestId     String   @map("guest_id")
   campaignId  String?  @map("campaign_id")
 
-  type        MessageType
-  channel     MessageChannel
+  type        String   // POST_CHECKOUT, CAMPAIGN, REMINDER, WELCOME, THANK_YOU
+  channel     String   // EMAIL, SMS, WHATSAPP
 
   subject     String?
-  content     String   @db.Text
+  content     String   // Mesaj içeriği
 
   // Durum takibi
-  status      MessageStatus @default(PENDING)
+  status      String   @default("PENDING") // PENDING, SENT, DELIVERED, OPENED, FAILED
   sentAt      DateTime?     @map("sent_at")
   openedAt    DateTime?     @map("opened_at")
   errorMessage String?      @map("error_message")
@@ -380,28 +336,6 @@ model MessageLog {
   @@map("message_logs")
 }
 
-enum MessageType {
-  POST_CHECKOUT // Çıkış sonrası
-  CAMPAIGN      // Kampanya
-  REMINDER      // Hatırlatma
-  WELCOME       // Hoş geldiniz
-  THANK_YOU     // Teşekkür
-}
-
-enum MessageChannel {
-  EMAIL     // E-posta
-  SMS       // SMS
-  WHATSAPP  // WhatsApp
-}
-
-enum MessageStatus {
-  PENDING   // Bekliyor
-  SENT      // Gönderildi
-  DELIVERED // Teslim edildi
-  OPENED    // Açıldı
-  FAILED    // Başarısız
-}
-
 // ============================================
 // FİYAT ÖNERİLERİ (RMS-lite)
 // ============================================
@@ -410,7 +344,7 @@ model PriceSuggestion {
   id            String   @id @default(cuid())
   hotelId       String   @map("hotel_id")
   roomTypeId    String?  @map("room_type_id")
-  date          DateTime @db.Date
+  date          DateTime
 
   // Mevcut vs Önerilen Fiyat (TL)
   currentPrice    Float @map("current_price")    // Mevcut fiyat
@@ -423,13 +357,13 @@ model PriceSuggestion {
   pickupRate        Float? @map("pickup_rate")       // Satış hızı
 
   // Açıklama
-  reason          String   @db.Text // Öneri nedeni
+  reason          String   // Öneri nedeni
   ruleApplied     String?  @map("rule_applied") // Uygulanan kural
 
   // Aksiyon
-  status          SuggestionStatus @default(PENDING)
-  acceptedAt      DateTime?        @map("accepted_at")
-  acceptedByUserId String?         @map("accepted_by_user_id")
+  status          String   @default("PENDING") // PENDING, ACCEPTED, REJECTED, EXPIRED
+  acceptedAt      DateTime? @map("accepted_at")
+  acceptedByUserId String?  @map("accepted_by_user_id")
 
   createdAt   DateTime @default(now()) @map("created_at")
   updatedAt   DateTime @updatedAt @map("updated_at")
@@ -443,13 +377,6 @@ model PriceSuggestion {
   @@map("price_suggestions")
 }
 
-enum SuggestionStatus {
-  PENDING   // Bekliyor
-  ACCEPTED  // Kabul edildi
-  REJECTED  // Reddedildi
-  EXPIRED   // Süresi doldu
-}
-
 // ============================================
 // ÖZEL TARİHLER
 // ============================================
@@ -457,10 +384,10 @@ enum SuggestionStatus {
 model SpecialDate {
   id          String   @id @default(cuid())
   hotelId     String   @map("hotel_id")
-  date        DateTime @db.Date
+  date        DateTime
 
   name        String   // "Kurban Bayramı", "Formula 1 İstanbul"
-  type        SpecialDateType
+  type        String   // HOLIDAY, RELIGIOUS, EVENT, LOCAL, SCHOOL_BREAK
   priceMultiplier Float @default(1.0) @map("price_multiplier") // 1.2 = %20 artış
 
   createdAt   DateTime @default(now()) @map("created_at")
@@ -469,14 +396,6 @@ model SpecialDate {
 
   @@unique([hotelId, date])
   @@map("special_dates")
-}
-
-enum SpecialDateType {
-  HOLIDAY       // Resmi tatil
-  RELIGIOUS     // Dini bayram (Ramazan, Kurban)
-  EVENT         // Etkinlik (konser, fuar, F1)
-  LOCAL         // Yerel özel gün
-  SCHOOL_BREAK  // Okul tatili (yarıyıl, yaz)
 }
 
 // ============================================
@@ -493,7 +412,7 @@ model User {
   lastName    String   @map("last_name")
   phone       String?
 
-  role        UserRole @default(HOTEL_USER)
+  role        String   @default("HOTEL_USER") // SUPER_ADMIN, HOTEL_ADMIN, HOTEL_USER
   isActive    Boolean  @default(true) @map("is_active")
 
   lastLoginAt DateTime? @map("last_login_at")
@@ -504,10 +423,4 @@ model User {
   hotel Hotel? @relation(fields: [hotelId], references: [id])
 
   @@map("users")
-}
-
-enum UserRole {
-  SUPER_ADMIN   // Sistem yöneticisi
-  HOTEL_ADMIN   // Otel sahibi/GM
-  HOTEL_USER    // Otel çalışanı
 }

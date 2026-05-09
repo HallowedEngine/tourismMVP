@@ -1,213 +1,94 @@
-# Tourism MVP - Otel Gelir Yönetimi Sistemi
+# Tourism MVP
 
-Orta segment oteller (30-120 oda) için RMS/CRM hibrit ürün MVP'si.
-Türkiye pazarı için özelleştirilmiş: KDV, KVKK, Türk tatilleri.
+Tourism MVP is an RMS/CRM hybrid product prototype for mid-market hotels in Turkey. It combines direct-booking campaigns, guest segmentation, and rule-based pricing suggestions into one local full-stack application.
 
-## Hedef
+## Product Focus
 
-"Doluluk aynı kalırken daha fazla net kâr" sağlayan küçük bir gelir motoru.
+The goal is simple: help a 30-120 room hotel improve net revenue without increasing occupancy. The product targets three levers: reduce OTA dependency, surface repeat-guest opportunities, and make pricing decisions easier for hotel operators.
 
-## Ana Özellikler
+## Core Features
 
-### 1. OTA'dan Direkt Kanala Dönüşüm
-- Son 24 ay OTA misafirlerini segmentleme
-- Çıkış sonrası otomatik e-posta kampanyaları
-- Kampanya kodu ile dönüşüm takibi
-- KVKK uyumlu izin yönetimi
+- OTA guest import and segmentation
+- Post-stay direct-booking campaign workflow
+- Campaign code tracking for conversion analysis
+- KVKK-aware consent fields
+- RMS-lite pricing suggestions based on occupancy and special dates
+- Accept/reject tracking for price recommendations
+- Revenue dashboard with occupancy, ADR, RevPAR, channel mix, OTA commission impact, and VAT-aware metrics
 
-### 2. RMS-lite (Kural Tabanlı Fiyat Önerileri)
-- Doluluk bazlı dinamik fiyat önerileri
-- Özel gün işaretleme (Ramazan/Kurban Bayramı, 23 Nisan, 19 Mayıs vb.)
-- Kabul/red takibi ile öğrenen sistem
+## Tech Stack
 
-### 3. Gelir Dashboard'u
-- Doluluk, ADR, RevPAR metrikleri
-- Kanal bazlı gelir dağılımı (TL)
-- OTA komisyon etkisi analizi
-- KDV hesaplaması
+- Backend: Node.js, TypeScript, Express, Prisma
+- Frontend: React, TypeScript, Vite, Tailwind CSS
+- Database: SQLite for development, PostgreSQL-ready architecture
+- Charts: Recharts
 
-## Teknoloji Stack
+## Getting Started
 
-- **Backend**: Node.js, TypeScript, Express, Prisma
-- **Frontend**: React, TypeScript, Vite, Tailwind CSS
-- **Database**: SQLite (geliştirme için, production'da PostgreSQL'e geçilebilir)
-- **Charts**: Recharts
+### Requirements
 
----
+- Node.js 18+
+- npm
 
-## Kurulum (Windows/Mac/Linux)
+### Install
 
-### Gereksinimler
-- Node.js 18+ (https://nodejs.org adresinden indir)
-- Git (https://git-scm.com adresinden indir)
-- VS Code (önerilen) (https://code.visualstudio.com)
-
-### Adım Adım Kurulum
-
-#### 1. Projeyi klonla
 ```bash
 git clone https://github.com/HallowedEngine/tourismMVP.git
 cd tourismMVP
-```
-
-#### 2. Bağımlılıkları yükle
-```bash
 npm install
-```
-
-#### 3. Backend için .env dosyasını oluştur
-
-**Windows (PowerShell):**
-```powershell
 copy packages\backend\.env.example packages\backend\.env
 ```
 
-**Mac/Linux:**
-```bash
-cp packages/backend/.env.example packages/backend/.env
-```
+### Database
 
-#### 4. Veritabanını oluştur ve migrate et
 ```bash
 npm run db:migrate
-```
-
-#### 5. Demo verileri yükle
-```bash
 npm run db:seed
 ```
 
-#### 6. Uygulamayı başlat
+### Run
+
 ```bash
 npm run dev
 ```
 
-Bu komut hem backend hem frontend'i başlatır:
-- Backend: http://localhost:3001
-- Frontend: http://localhost:5173
+The development servers run at:
 
-#### 7. Tarayıcıda aç
-http://localhost:5173 adresini tarayıcınızda açın.
+- Backend: `http://localhost:3001`
+- Frontend: `http://localhost:5173`
 
-### Demo Giriş Bilgileri
-- **E-posta:** demo@grandtaksim.com.tr
-- **Şifre:** demo123
+Demo account:
 
----
-
-## VS Code ile Geliştirme
-
-### Önerilen Eklentiler
-- ESLint
-- Prettier
-- Tailwind CSS IntelliSense
-- Prisma
-
-### Veritabanını Görüntüleme
-```bash
-npx prisma studio
-```
-Bu komut http://localhost:5555 adresinde veritabanı arayüzünü açar.
-
-### Yeni Migration Oluşturma
-Schema değişikliği yaptıktan sonra:
-```bash
-cd packages/backend
-npx prisma migrate dev --name aciklama
+```text
+Email: demo@grandtaksim.com.tr
+Password: demo123
 ```
 
----
+## Project Structure
 
-## API Endpoints
-
-### Authentication
-- POST /api/auth/register
-- POST /api/auth/login
-- GET /api/auth/me
-
-### Dashboard
-- GET /api/dashboard/summary
-- GET /api/dashboard/occupancy
-- GET /api/dashboard/channels
-- GET /api/dashboard/kpis
-
-### Guests
-- GET /api/guests
-- GET /api/guests/segments/ota-last-24m
-- GET /api/guests/stats/segments
-
-### Campaigns
-- GET /api/campaigns
-- POST /api/campaigns
-- POST /api/campaigns/:id/send
-
-### Pricing
-- GET /api/pricing/suggestions
-- POST /api/pricing/generate
-- POST /api/pricing/suggestions/:id/accept
-- GET /api/pricing/calendar
-
-### Import
-- POST /api/import/reservations (file upload)
-- GET /api/import/template
-
----
-
-## Proje Yapısı
-
-```
-tourismMVP/
-├── packages/
-│   ├── backend/
-│   │   ├── src/
-│   │   │   ├── routes/      # API endpoint'leri
-│   │   │   ├── services/    # İş mantığı
-│   │   │   ├── middleware/  # Auth, error handling
-│   │   │   └── utils/       # Yardımcı fonksiyonlar
-│   │   └── prisma/
-│   │       ├── schema.prisma  # Veritabanı şeması
-│   │       └── seed.ts        # Demo veriler
-│   └── frontend/
-│       └── src/
-│           ├── components/  # Paylaşılan bileşenler
-│           ├── pages/       # Sayfa bileşenleri
-│           ├── services/    # API çağrıları
-│           └── context/     # React context
-└── package.json
+```text
+packages/
+  backend/
+    src/routes/       API routes
+    src/services/     Pricing, email, and stats logic
+    src/middleware/   Auth and error handling
+    prisma/           Database schema and seed data
+  frontend/
+    src/pages/        Dashboard and workflow screens
+    src/components/   Shared layout components
+    src/services/     API client
+    src/context/      Auth context
 ```
 
----
+## API Areas
 
-## Sorun Giderme
+- `/api/auth`
+- `/api/dashboard`
+- `/api/guests`
+- `/api/campaigns`
+- `/api/pricing`
+- `/api/import`
 
-### "npm install" hata veriyor
-```bash
-npm install --legacy-peer-deps
-```
+## Portfolio Notes
 
-### Veritabanı hatası
-```bash
-# Veritabanını sıfırla
-cd packages/backend
-rm -f prisma/dev.db
-npx prisma migrate dev
-npm run db:seed
-```
-
-### Port kullanımda hatası
-Backend veya frontend zaten çalışıyor olabilir. Terminali kapatıp tekrar açın veya:
-```bash
-# Windows
-netstat -ano | findstr :3001
-taskkill /PID <PID_NUMARASI> /F
-
-# Mac/Linux
-lsof -i :3001
-kill -9 <PID>
-```
-
----
-
-## Lisans
-
-MIT
+This repository shows full-stack product thinking: a specific buyer, measurable hotel metrics, a realistic local-market compliance context, and a working MVP architecture. Good next steps would be screenshots, sample import templates, stronger pricing tests, and a deployment guide.
